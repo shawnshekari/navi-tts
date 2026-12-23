@@ -5,13 +5,14 @@
 [Unit]
 Description=navi-tts (Qwen3-TTS on HIP)
 After=network.target
-# Small and latency-sensitive: claim VRAM before the embedding services load,
-# or they push it into GTT and it runs at half speed. Ordering only, not a
-# dependency. Both engines are named because the WeMM unit on 5352 is the
+# Small and latency-sensitive: claim VRAM before the embedding service loads,
+# or it pushes navi-tts into GTT and it runs at half speed. Ordering only, not
+# a dependency. The WeMM unit on 5352 is the one that matters: it is the
 # biggest single allocation on the card (~8.4 GiB at its window cap) - the
 # same trap DESIGN 10's cutover named, applied to the second engine when it
-# arrived (M6, 2026-12-22).
-Before=navi-embedd.service navi-embedd-wemm.service
+# arrived (M6, 2026-12-22). The ordering named the 0.6B unit too until it
+# retired on 2026-12-23.
+Before=navi-embedd-wemm.service
 
 [Service]
 Type=simple
