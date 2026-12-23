@@ -17,12 +17,12 @@ start line with the model id and voice count.
 
 Things in the unit that are load-bearing - read before trimming:
 
-- **`Before=llama-server.service embedding-server.service`** - VRAM ordering.
-  The engine needs its ~2.7 GiB claimed before an LLM fills the card, or it
-  gets pushed into GTT and runs at half speed. Ordering only, not a
-  `Requires=`: navi-tts works with or without those services. On a host with
-  different GPU services, give them the same treatment or start navi-tts
-  first.
+- **`Before=navi-embedd.service navi-embedd-wemm.service`** - VRAM ordering.
+  The engine needs its ~2.7 GiB claimed before the embedding services load -
+  the WeMM unit is the biggest single allocation on the card - or it gets
+  pushed into GTT and runs at half speed. Ordering only, not a `Requires=`:
+  navi-tts works with or without those services. On a host with different GPU
+  services, give them the same treatment or start navi-tts first.
 - **`Environment=LD_LIBRARY_PATH=...`** - points at the TheRock install's
   libs; systemd does not source your shell profile, so without it the binary
   picks up whatever `libamdhip64` the ld cache knows.

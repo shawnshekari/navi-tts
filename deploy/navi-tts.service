@@ -5,23 +5,27 @@
 [Unit]
 Description=navi-tts (Qwen3-TTS on HIP)
 After=network.target
-# Small and latency-sensitive: claim VRAM before the LLM services load, or it
-# gets pushed into GTT and runs at half speed. Ordering only, not a dependency.
-Before=llama-server.service embedding-server.service
+# Small and latency-sensitive: claim VRAM before the embedding services load,
+# or they push it into GTT and it runs at half speed. Ordering only, not a
+# dependency. Both engines are named because the WeMM unit on 5352 is the
+# biggest single allocation on the card (~8.4 GiB at its window cap) - the
+# same trap DESIGN 10's cutover named, applied to the second engine when it
+# arrived (M6, 2026-12-22).
+Before=navi-embedd.service navi-embedd-wemm.service
 
 [Service]
 Type=simple
 # Host therock ROCm libs: the ld cache only carries the old system libamdhip64;
 # systemd does not source ~/.bashrc.
 Environment=LD_LIBRARY_PATH=%h/tools/therock-tarball/install/lib:%h/tools/therock-tarball/install/llvm/lib
-# Navi 31 has 4 HW compute queues; llama-server and embedding-server cap at 1
+# Navi 31 has 4 HW compute queues; the other engines on the card cap at 1
 # each. Without a matching cap the old engine oversubscribed the rest under
 # heavy concurrent load (2026-09-12: amdgpu page faults, a stuck queue).
 Environment=GPU_MAX_HW_QUEUES=1
 ExecStart=%h/src/navi-tts/build/xtx/navi-tts serve \
     --model %h/src/navi-tts/models/qwen3-tts-0.6b-f16.navi \
     --voices %h/.local/share/navi-tts/voices \
-    --port 8080 --xtts-port 8020 --max-frames 600 -V
+    --host 0.0.0.0 --port 8080 --xtts-port 8020 --max-frames 600 -V
 TimeoutStopSec=30
 Restart=always
 RestartSec=3
